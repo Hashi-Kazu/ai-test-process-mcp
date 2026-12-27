@@ -2,7 +2,7 @@
 
 ## 概要
 
-JSTQB/ISTQB Generic Test Process を AI で支援する MCP サーバー。全7工程（Test Planning 〜 Test Completion）のテスト成果物の作成・レビュー・分析を段階的に実装していく構想のうち、現在は Phase 1（Test Planning）として「テスト計画書のドラフト生成（`create_test_plan`）」「テスト計画書レビュー（`review_test_plan`）」、および Test Design 技法エンジン（`design_boundary_values` / `design_equivalence_partitioning`）を実装済み。Phase 2（Test Analysis）として、テストベース（要件・仕様）のレビュー支援 `review_test_basis`、要件分析 `analyze_requirements`、テスト条件抽出 `extract_test_conditions` を実装済み。Phase 3（Test Design）として、テストケース生成 `generate_test_cases`（技法カタログ＋技法選定決定表 resource、決定的な網羅率カウント・未通過網羅対象列挙・主観語/直値埋め込み検査 + 手順組み立ての意味的層の二層構成）、テスト仕様書レビュー `review_test_specification`（テストベースに対する要件ID/テスト条件ID/リスクIDの3系統×双方向カバレッジ・ID表記ゆれ・優先度・前提条件・手順粒度・主観語・網羅基準宣言の決定的検査 + 意味的チェックリスト14項目/改善提案の二層構成）、閾値変更の影響再展開 `reexpand_threshold_changes`（閾値パラメータ表の変更前後2スナップショットを突き合わせ、境界値/同値分割をパラメータ名束縛で新旧再展開し、旧値の直値残存・失効した網羅対象ID参照・名前参照経由の再確認要否を8区分で決定的に検出する）、デシジョンテーブル設計 `design_decision_table`（条件項目・水準・無効組合せ・ルールから全組合せを決定的に列挙し、無効組合せの除外・同一動作列の圧縮(don't care導出)・条件組合せ被覆・動作未定義組合せ検出・圧縮前後の列数と削減率を算出。圧縮後ルールは `DT:` プレフィックスの網羅対象として `generate_test_cases` へ引き継げる）、ペアワイズ設計 `design_pairwise`（因子・水準・禁則・seed行から全水準ペアを正準順に列挙し、禁則による到達不能ペアの判定・ペアを被覆する組合せの決定的な貪欲法での生成・ペア被覆率・全網羅組合せ数に対する削減率を算出。生成した各ペアは `PW:` プレフィックスの網羅対象として `generate_test_cases` へ引き継げる）、ユースケース／シナリオ設計 `design_scenario_flows`（アクター・事前条件・主フロー・代替フロー・例外フローから、主フロー単独＋1分岐ずつのシナリオ一覧を正常系/準正常系/異常系の分類つきで決定的に生成し、フロー被覆・宣言した機能ID母集団とステップ実体の双方向照合・テスト条件との突合を判定区分カタログ `testdesign://scenario-flow/analysis-criteria` 14区分で検査する。各フローは `UC:`、各シナリオは `SC:` プレフィックスの網羅対象として `generate_test_cases` へ引き継げる）、テストアーキテクチャ設計 `design_test_architecture`（テスト条件群をテストコンテナへ束ね、各コンテナの責務・テストレベル・テストタイプ・優先度クラス・担当観点カテゴリ・テストスコープの宣言と、実際に帰属したテスト条件・テストケースの実体を双方向で照合し、帰属率・レベル/タイプ/優先度クラスの分布・コンテナ別テストサイズ分布・条件→ケースのトレーサビリティを分母つきで算出する。設計原則と判定区分カタログ `testarch://container/design-principles` 17区分で検査し、コンテナ間の実行順序・依存関係は対象外とする）、テストデータ設計 `design_test_data`（データ区分ごとのライフサイクル状態・遷移から、データ区分×状態マトリクス・未使用状態/遷移の検出・データ↔ケースの供給トレーサビリティ・同一データを更新する複数ケースの排他検出・状態/遷移被覆を決定的に算出する。供給元の有無は初期状態からの到達可能性で判定し、被覆率は本文裏付けを通過した要求だけを分子に数える。データ区分種別カタログ `TDK-01`〜`TDK-06` と判定区分カタログ `testdesign://test-data/analysis-criteria` `TDC-01`〜`TDC-18` で検査し、各状態・遷移は `DL:` プレフィックスの網羅対象として `generate_test_cases` へ引き継げる。実行順序・依存関係は対象外とする）、多軸マトリクス監査 `audit_cross_matrix`（任意の2軸以上＝リスク／テスト観点カテゴリ／ペルソナ／機能ID／シナリオ／テストコンテナ／パラメータ／テストタイプ等を汎用の軸データとして受け取り、軸ペアの直積表を決定的に生成して空行・空列＝片側にしかない要素を列挙する。3軸以上なら全組合せの軸ペアを一括で回し、充填率は分母（行数 × 列数）を明示して算出する。行被覆率・列被覆率の分母は除外宣言を除いた対象要素数とし、宣言充填率との照合・軸母集団の縮退検出・テストベース本文との双方向の裏付け照合まで行うため、母集団を縮めたことによる見かけの高充填率を検出できる。各リンク宣言は相手IDに加えて根拠（`evidence`）を宣言でき、根拠の未記入と本文から裏付けられない根拠を high で指摘し、根拠が裏付けられたセルだけを分子に数えた「根拠裏付け充填率」を併記するため、links を並べただけの宣言充填率100%を検出できる。判定区分カタログ `testdesign://cross-matrix/audit-criteria` `CMX-01`〜`CMX-17` で検査する）を実装済み。文書構成は JSTQB準拠の15章テンプレートに基づき、JSTQBの知識はパラフレーズした構造化データとして resource に保持する（独立した汎用知識ベースにはしない）。段階的な開発計画は [`docs/roadmap.md`](../roadmap.md) を参照。
+JSTQB/ISTQB Generic Test Process を AI で支援する MCP サーバー。Generic Test Process 全7工程（Test Planning 〜 Test Completion）のテスト成果物の作成・レビュー・分析を段階的に提供する構想のうち、**Phase 1（Test Planning）・Phase 2（Test Analysis）・Phase 3（Test Design）・Phase 5（実務適用）を完了**し、現在 tool 31本 / resource 41 URI / prompt 12本を実装済み。残るフェーズは Phase 4（Test Monitoring and Control / Test Implementation / Test Execution / Test Completion への拡張）で未計画（着手時に再計画）。どのツールがどのフェーズに属し何を検査するかは [`docs/roadmap.md`](../roadmap.md) のフェーズ計画表が一次情報であり、本書は構成・コマンド・拡張パターンのみを扱う。設計の柱は2つ: (1) 思考を強制するフレームを resource として与える、(2) 埋めたつもりで埋まっていないこと（空セル・裏付けのない網羅宣言・実在しない引用・どのコンテナにも属さない条件）を暴く決定的検査を純関数で実装する。各ツールは「機械的チェック（純関数・vitestで単体テスト）」と「意味的レビュー（チェックリストを出力し呼び出し側LLMが適用）」の二層構成を取り、検査が実行できなかった場合は合格ではなく「検査不能（要確認）」として出力する。JSTQBの知識はパラフレーズした構造化データとして resource に保持する（独立した汎用知識ベースにはしない）。
 
 ## 技術スタック
 
@@ -75,6 +75,16 @@ src/
     auditDeliverableConsistency.ts # audit_deliverable_consistency ツール（複数成果物を突き合わせ、参照テストベース文書リストの差分・IDの成果物間相互参照の解決性・章節参照の実在性・同一項目の記述差分を決定的に検出する。件数・網羅率の宣言は本文の列挙実体と照合し、任意入力未指定の検査は「検査不能（要確認）」として出力する、renderDeliverableConsistencyAudit純関数）
     auditTestDesignNotations.ts # audit_test_design_notations ツール（FV表・NGT・ゆもつよマトリクスの各記法内検査＋記法間の相互参照・テスト条件母集団照合を決定的に行う。網羅率/充填率の宣言は分母を明示して実測と照合し、母集団未宣言時は裏付け不能として指摘する。未投入の記法は生成指示のみを返す、renderTestDesignNotationAudit純関数）
     auditCoverageBalance.ts    # audit_coverage_balance ツール（観点カテゴリ別/技法別/テストレベル別のケース数分布とクロス表を決定的に集計し、分布は観測値として提示。合否は宣言と実体の食い違い（未知の区分ID・宣言件数と実集計の不一致・計上ケースIDの本文実在性）にのみ付ける。あわせて独自用語の定義有無を検査、renderCoverageBalanceAudit純関数）
+    analyzeRequirements.ts # analyze_requirements ツール（要件分析・品質特性抽出・曖昧さ検出。要件ID体系／根拠位置の対応表と指摘表を対処優先度スコア降順・既定上位20件＋省略件数明示で返す）
+    deriveTestPurposes.ts # derive_test_purposes ツール（依頼者の期待→テスト要求→テスト目的の導出チェーン。目的IDを以降の観点・テストタイプ・優先度へ貫通させる、フレーム resource `testplan://purpose/derivation-frame`）
+    auditBasisContradictions.ts # audit_basis_contradictions ツール（文書間で同一対象について異なる記述をしている箇所を判定区分 `BC-01`〜`BC-10` で決定的に検出。対象文書数0のときは全区分を検査不能として明示する）
+    designConfigMatrix.ts # design_config_matrix ツール（OS／ブラウザ／解像度／機種等の構成因子からシングル／ペア／フル被覆を選択し、絞り込み理由の必須記入を検査。`CFG:` プレフィックスの網羅対象として generate_test_cases へ引き継げる）
+    analyzeExecutionOrder.ts # analyze_execution_order ツール（依存関係のトポロジカルソートによる実行順序・並列wave決定、循環依存の代表閉路提示、CPMによるクリティカルパス／スラック算出、リソース競合検出。判定区分 `EOC-01`〜`EOC-27`）
+    analyzeDataFlowTiming.ts # analyze_data_flow_timing ツール（構成要素間のデータ授受とタイミングをシーケンスとして構造化し、授受の片側欠落・順序矛盾・タイミング制約の未充足を決定的に検査）
+    selectRegressionSuite.ts # select_regression_suite ツール（選択／非選択の理由列挙、非選択となった高リスク項目の全件明示、テストサイズ分布と推定実行時間、前バージョンスイートとの差分照合。判定区分 `RSC-01`〜`RSC-20`）
+    generateUserStoryMap.ts # generate_user_story_map ツール（ドメイン分析→ペルソナ4象限→ユーザーストーリーマップ5階層→テスト要求(Before/After)導出。extract_test_conditions の stakeholder 由来条件へ引き渡す）
+    generateBusinessRequirementModel.ts # generate_business_requirement_model ツール（業務側の「システム化の目的→業務ユースケース→業務フロー→駆動する情報」4層モデルを機能IDの章立てに従属せず再構成。判定区分 `BRC-01`〜`BRC-15`）
+    generateExploratoryCharters.ts # generate_exploratory_charters ツール（探索的テストのチャーター設計。チャーターID／観点区分／由来参照／未カバー／タイムボックス／主観語の決定的検査 + ミッション言語化の意味的層）
   prompts/
     index.ts             # 全promptを登録
     testPlanInterview.ts  # test_plan_interview プロンプト（質問形式の収集ガイド + buildInterviewPrompt純関数）
@@ -156,6 +166,10 @@ test/
   coverageBalanceAnalysis.test.ts # 網羅バランス・用語定義監査の決定的検査純関数群の単体テスト
   auditCoverageBalance.test.ts # renderCoverageBalanceAudit()の単体テスト
 ```
+
+上記ツリーのうち **`resources/` と `test/` の列挙は代表例であり網羅ではない**（実体は resource 42ファイル / 41 URI、テスト 113ファイル）。完全な一覧は `ls src/resources/ test/` と `npx @modelcontextprotocol/inspector --cli node dist/server.js --method resources/list` で取得すること。`tools/` と `prompts/` は全数（tool 31本 / prompt 12本＋共有 `interviewTopic.ts`）を記載している。
+
+テストの命名規約: `test/<name>.test.ts` は `src/<name>.ts` / `src/tools/<name>.ts` / `src/resources/<name>.ts` のいずれかに1対1で対応する。`test/integration/` のみ結合テスト（ツールチェーン通し・MCPプロトコル経由の起動・登録数の三者一致）。
 
 ## 拡張パターン（Test Analysis・Test Design ほか各工程の tool 追加）
 

@@ -1,0 +1,6 @@
+# 形式リファレンス資料（sample/non_contest_testbase/format_reference/）は
+# 原本をバイト等価で保持する検証用コーパスであり、改行コード・BOM を含めて
+# 一切変換してはならない。core.autocrlf=true の環境で LF 単独のファイルが
+# CRLF 化されると、README の実測値（総文字数・行数）および
+# test/formatReferenceTestbase.test.ts の照合が成立しなくなる。
+sample/non_contest_testbase/format_reference/** -text
